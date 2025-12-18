@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<title>School Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap');
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', sans-serif; }
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg,#74ebd5,#ACB6E5);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 30px;
+}
+.dashboard-container {
+  background: #f0f0f0;
+  border-radius: 25px;
+  padding: 35px 45px;
+  box-shadow: 20px 20px 60px #bebebe,-20px -20px 60px #ffffff;
+  width: 100%;
+  max-width: 1100px;
+}
+h1 { text-align: center; margin-bottom: 25px; color: #333; }
+
+/* Stats */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px,1fr));
+  gap: 15px;
+  margin-bottom: 30px;
+}
+.stat {
+  color: #fff;
+  border-radius: 15px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 5px 5px 15px rgba(0,0,0,0.15);
+  transition: transform .3s;
+}
+.stat:hover { transform: translateY(-4px); }
+.stat.total { background: linear-gradient(145deg,#FFB6C1,#FF69B4); }
+.stat.active { background: linear-gradient(145deg,#87CEFA,#00BFFF); }
+.stat.withdrawn { background: linear-gradient(145deg,#98FB98,#32CD32); }
+.stat h2 { font-size: 18px; margin-bottom: 8px; }
+.stat span { font-size: 28px; font-weight: 600; }
+
+/* Buttons */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+  gap: 12px;
+  margin-bottom: 35px;
+}
+button {
+  padding: 14px;
+  border-radius: 14px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(145deg,#74ebd5,#ACB6E5);
+  cursor: pointer;
+  box-shadow: 5px 5px 15px rgba(0,0,0,0.15);
+  transition: all .3s;
+}
+button:hover { transform: translateY(-3px); }
+
+/* Search Section */
+.search-box {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 25px;
+  box-shadow: 10px 10px 30px #bebebe,-10px -10px 30px #ffffff;
+}
+.search-box h2 { text-align: center; margin-bottom: 15px; color: #333; }
+.search-controls { text-align: center; margin-bottom: 20px; }
+.search-controls input {
+  width: 70%;
+  max-width: 380px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #ccc;
+  font-size: 15px;
+}
+.search-controls button { width: auto; margin-left: 10px; padding: 12px 20px; }
+
+/* Sections */
+.section { margin-top: 25px; }
+.section h3 { margin-bottom: 10px; color: #333; text-align: center; }
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  table-layout: fixed;
+}
+th, td {
+  padding: 12px;
+  border-bottom: 1px solid #ddd;
+  font-size: 13px;
+  text-align: center;
+  word-wrap: break-word;
+}
+th { background: #2c3e50; color: #fff; }
+.withdraw-table th { background: #8e2c2c; color: #fff; }
+.empty { text-align: center; color: #888; padding: 12px; }
+
+/* Language Switch Button */
+#langSwitch {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  background: #ff8c00;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  z-index: 999;
+}
+</style>
+</head>
+<body>
+
+<button id="langSwitch">اردو</button>
+
+<div class="dashboard-container">
+  <h1 id="title">School Dashboard</h1>
+
+  <div class="stats">
+    <div class="stat total"><h2 id="totalLabel">Total Students</h2><span id="totalStudents">0</span></div>
+    <div class="stat active"><h2 id="activeLabel">Active Students</h2><span id="activeStudents">0</span></div>
+    <div class="stat withdrawn"><h2 id="withdrawnLabel">Withdrawn Students</h2><span id="withdrawnStudents">0</span></div>
+  </div>
+
+  <div class="actions">
+    <button id="newAdmissionBtn" onclick="window.location.href='admission.html'">New Admission</button>
+    <button id="withdrawBtn" onclick="window.location.href='withdraw.html'">Withdrawal Entry</button>
+    <button id="logoutBtn" onclick="window.location.href='index.html'">Logout</button>
+  </div>
+
+  <div class="search-box">
+    <h2 id="searchTitle">Search Student</h2>
+    <div class="search-controls">
+      <input type="text" id="keyword" placeholder="Search by name, admission no, class...">
+      <button onclick="searchStudent()" id="searchBtn">Search</button>
+    </div>
+
+    <!-- Download Buttons -->
+    <div class="search-controls" style="margin-top:10px;">
+      <button id="downloadAdmissionsBtn" style="display:none;" onclick="downloadTableAsExcel('admissionsBody','admissions.csv')">Download Admissions</button>
+      <button id="downloadWithdrawalsBtn" style="display:none;" onclick="downloadTableAsExcel('withdrawalsBody','withdrawals.csv')">Download Withdrawals</button>
+    </div>
+
+    <div class="section">
+      <h3 id="admissionTitle">Active / Admissions</h3>
+      <table>
+        <thead>
+          <tr>
+            <th id="thAdmNo">Adm No</th>
+            <th id="thName">Name</th>
+            <th id="thFather">Father</th>
+            <th id="thClass">Class</th>
+            <th id="thDOB">DOB</th>
+            <th id="thAdmissionDate">Admission Date</th>
+            <th id="thContact">Contact</th>
+            <th id="thStatus">Status</th>
+          </tr>
+        </thead>
+        <tbody id="admissionsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <h3 id="withdrawTitle">Withdrawals</h3>
+      <table class="withdraw-table">
+        <thead>
+          <tr>
+            <th id="thWAdmNo">Adm No</th>
+            <th id="thWName">Name</th>
+            <th id="thWClass">Class</th>
+            <th id="thWDate">Withdrawal Date</th>
+            <th id="thWReason">Reason</th>
+          </tr>
+        </thead>
+        <tbody id="withdrawalsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const URL='https://script.google.com/macros/s/AKfycbyQ-nkfUoliysZwnJJztGOoiSRwVMJ1f3L5uBxJMC8KbxZ2Mf0DD4qaNRc69TeOThgp/exec';
+let currentLang = 'en';
+
+const translations = {
+  en: {
+    title:'School Dashboard',
+    totalLabel:'Total Students',
+    activeLabel:'Active Students',
+    withdrawnLabel:'Withdrawn Students',
+    newAdmissionBtn:'New Admission',
+    withdrawBtn:'Withdrawal Entry',
+    logoutBtn:'Logout',
+    searchTitle:'Search Student',
+    searchBtn:'Search',
+    keywordPlaceholder:'Search by name, admission no, class...',
+    admissionTitle:'Active / Admissions',
+    withdrawTitle:'Withdrawals',
+    thAdmNo:'Adm No', thName:'Name', thFather:'Father', thClass:'Class', thDOB:'DOB', thAdmissionDate:'Admission Date', thContact:'Contact', thStatus:'Status',
+    thWAdmNo:'Adm No', thWName:'Name', thWClass:'Class', thWDate:'Withdrawal Date', thWReason:'Reason',
+    noRecordAdmissions:'No record',
+    noRecordWithdrawals:'No record',
+    alertSearch:'Enter search text'
+  },
+  ur: {
+    title:'اسکول ڈیش بورڈ',
+    totalLabel:'کل طلباء',
+    activeLabel:'فعال طلباء',
+    withdrawnLabel:'نکالے گئے طلباء',
+    newAdmissionBtn:'نیا داخلہ',
+    withdrawBtn:'خارجی اندراج',
+    logoutBtn:'لاگ آؤٹ',
+    searchTitle:'طالب علم تلاش کریں',
+    searchBtn:'تلاش کریں',
+    keywordPlaceholder:'نام، داخلہ نمبر، کلاس سے تلاش کریں...',
+    admissionTitle:'فعال / داخلہ',
+    withdrawTitle:'خارجی طلباء',
+    thAdmNo:'داخلہ نمبر', thName:'نام', thFather:'والد کا نام', thClass:'کلاس', thDOB:'تاریخ پیدائش', thAdmissionDate:'تاریخ داخلہ', thContact:'رابطہ', thStatus:'حالت',
+    thWAdmNo:'داخلہ نمبر', thWName:'نام', thWClass:'کلاس', thWDate:'تاریخ خارجہ', thWReason:'وجہ',
+    noRecordAdmissions:'ریکارڈ موجود نہیں',
+    noRecordWithdrawals:'ریکارڈ موجود نہیں',
+    alertSearch:'تلاش کے لئے متن درج کریں'
+  }
+};
+
+function switchLanguage() {
+  currentLang = currentLang==='en'?'ur':'en';
+  const t = translations[currentLang];
+  document.getElementById('title').innerText = t.title;
+  document.getElementById('totalLabel').innerText = t.totalLabel;
+  document.getElementById('activeLabel').innerText = t.activeLabel;
+  document.getElementById('withdrawnLabel').innerText = t.withdrawnLabel;
+  document.getElementById('newAdmissionBtn').innerText = t.newAdmissionBtn;
+  document.getElementById('withdrawBtn').innerText = t.withdrawBtn;
+  document.getElementById('logoutBtn').innerText = t.logoutBtn;
+  document.getElementById('searchTitle').innerText = t.searchTitle;
+  document.getElementById('searchBtn').innerText = t.searchBtn;
+  document.getElementById('keyword').placeholder = t.keywordPlaceholder;
+  document.getElementById('admissionTitle').innerText = t.admissionTitle;
+  document.getElementById('withdrawTitle').innerText = t.withdrawTitle;
+  document.getElementById('thAdmNo').innerText = t.thAdmNo;
+  document.getElementById('thName').innerText = t.thName;
+  document.getElementById('thFather').innerText = t.thFather;
+  document.getElementById('thClass').innerText = t.thClass;
+  document.getElementById('thDOB').innerText = t.thDOB;
+  document.getElementById('thAdmissionDate').innerText = t.thAdmissionDate;
+  document.getElementById('thContact').innerText = t.thContact;
+  document.getElementById('thStatus').innerText = t.thStatus;
+  document.getElementById('thWAdmNo').innerText = t.thWAdmNo;
+  document.getElementById('thWName').innerText = t.thWName;
+  document.getElementById('thWClass').innerText = t.thWClass;
+  document.getElementById('thWDate').innerText = t.thWDate;
+  document.getElementById('thWReason').innerText = t.thWReason;
+  document.body.dir = currentLang==='ur'?'rtl':'ltr';
+  document.getElementById('langSwitch').innerText = currentLang==='ur'?'English':'اردو';
+}
+
+document.getElementById('langSwitch').addEventListener('click', switchLanguage);
+
+async function loadDashboard(){
+  const fd=new FormData();
+  fd.append('action','getDashboardStats');
+  const res=await fetch(URL,{method:'POST',body:fd});
+  const d=await res.json();
+  totalStudents.innerText=d.total||0;
+  activeStudents.innerText=d.active||0;
+  withdrawnStudents.innerText=d.withdrawn||0;
+}
+
+function searchStudent(){
+  const key=keyword.value.trim();
+  if(!key) return alert(translations[currentLang].alertSearch);
+  fetch(URL,{method:'POST',body:new URLSearchParams({action:'searchStudent',keyword:key})})
+  .then(r=>r.json())
+  .then(d=>{
+    renderAdmissions(d.admissions||[]);
+    renderWithdrawals(d.withdrawals||[]);
+  });
+}
+
+// Download CSV function
+function downloadTableAsExcel(tableId, filename = 'data.csv') {
+  const table = document.getElementById(tableId);
+  let csv = [];
+
+  const headers = Array.from(table.closest('table').querySelectorAll('th')).map(th => `"${th.innerText}"`);
+  csv.push(headers.join(','));
+
+  const rows = table.querySelectorAll('tr');
+  rows.forEach(row => {
+    const cols = Array.from(row.querySelectorAll('td')).map(td => `"${td.innerText}"`);
+    csv.push(cols.join(','));
+  });
+
+  const csvFile = new Blob([csv.join('\n')], { type: 'text/csv' });
+  const downloadLink = document.createElement('a');
+  downloadLink.download = filename;
+  downloadLink.href = window.URL.createObjectURL(csvFile);
+  downloadLink.style.display = 'none';
+  document.body.appendChild(downloadLink);
+  downloadLink.click();
+  document.body.removeChild(downloadLink);
+}
+
+// Show download buttons if data exists
+function toggleDownloadButtons() {
+  document.getElementById('downloadAdmissionsBtn').style.display = admissionsBody.innerHTML.trim() !== '' ? 'inline-block' : 'none';
+  document.getElementById('downloadWithdrawalsBtn').style.display = withdrawalsBody.innerHTML.trim() !== '' ? 'inline-block' : 'none';
+}
+
+// Render functions
+function renderAdmissions(list){
+  const t = translations[currentLang];
+  admissionsBody.innerHTML='';
+  if(!list.length){
+    admissionsBody.innerHTML=`<tr><td colspan="8" class="empty">${t.noRecordAdmissions}</td></tr>`;
+  } else {
+    list.forEach(r=>{
+      admissionsBody.innerHTML+=`
+        <tr>
+          <td>${r.admissionNo}</td>
+          <td>${r.studentName}</td>
+          <td>${r.fatherName}</td>
+          <td>${r.class}</td>
+          <td>${r.dob || ''}</td>
+          <td>${r.admissionDate || ''}</td>
+          <td>${r.contact}</td>
+          <td>${r.status}</td>
+        </tr>`;
+    });
+  }
+  toggleDownloadButtons();
+}
+
+function renderWithdrawals(list){
+  const t = translations[currentLang];
+  withdrawalsBody.innerHTML='';
+  if(!list.length){
+    withdrawalsBody.innerHTML=`<tr><td colspan="5" class="empty">${t.noRecordWithdrawals}</td></tr>`;
+  } else {
+    list.forEach(r=>{
+      withdrawalsBody.innerHTML+=`
+        <tr>
+          <td>${r.admissionNo}</td>
+          <td>${r.studentName}</td>
+          <td>${r.class}</td>
+          <td>${r.withdrawalDate || ''}</td>
+          <td>${r.reason}</td>
+        </tr>`;
+    });
+  }
+  toggleDownloadButtons();
+}
+
+window.onload=loadDashboard;
+</script>
+</body>
+</html>
